@@ -15,8 +15,11 @@ services:
       PVR_DATABASE_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
       PVR_WEBSITE_REPO_PATH: /workspace/pvr-site
       PVR_WORKTREE_ROOT: /workspace/worktrees
+      GROOVENET_API_BASE: ${GROOVENET_API_BASE:-http://myapp:3000/api}
+      GROOVENET_API_KEY: ${GROOVENET_API_KEY:-}
     command: ["node", "src/container-entrypoint.mjs", "npm", "run", "start"]
     ports: ["${APP_PORT:-3000}:3000"]
+    networks: [default, groovenet]
     volumes:
       - ${PVR_WEBSITE_HOST_PATH:?Set PVR_WEBSITE_HOST_PATH}:/workspace/pvr-site
       - ${PVR_WORKTREES_HOST_PATH:?Set PVR_WORKTREES_HOST_PATH}:/workspace/worktrees
@@ -84,3 +87,8 @@ services:
 
 volumes:
   pvr-assistant-db:
+
+networks:
+  groovenet:
+    external: true
+    name: ${GROOVENET_DOCKER_NETWORK:-dj-playlist_default}

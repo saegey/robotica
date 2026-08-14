@@ -83,6 +83,20 @@ The homelab worker uses Codex's `danger-full-access` mode because its normal Lin
 
 Website changes explicitly use `gpt-5.2-codex` with `high` reasoning unless overridden by the two `PVR_CODEX_*` variables. The selected model and effort are recorded in each task's execution log.
 
+### Groovenet track search
+
+PVR Assistant can perform read-only track searches against Groovenet. It uses a small server-side HTTP adapter with Zod validation for the API responses; it does not import Groovenet's CLI or client package. This keeps the two repositories independently deployable and gives the assistant a narrow, replaceable integration boundary.
+
+For the homelab deployment, the app joins Groovenet's existing Docker network and the default configuration reaches the Groovenet service at `http://myapp:3000/api`. Override these only if that service or network changes:
+
+```dotenv
+GROOVENET_API_BASE=http://myapp:3000/api
+GROOVENET_API_KEY=
+GROOVENET_DOCKER_NETWORK=dj-playlist_default
+```
+
+After deployment, ask the assistant something like: `Search Groovenet tracks for Aphex Twin`.
+
 Add a Caddy site to the `townhaus-caddy` repository for `https://pvr` and `https://pvr.home.arpa`:
 
 ```caddyfile
@@ -99,6 +113,7 @@ Also add `pvr` and `pvr.home.arpa` to `adguard_dns_rewrites` in that repository'
 - `src/app`: small Next.js App Router UI and server-only API routes.
 - `src/server/agent`: intent routing and the top-level PVR-agent orchestration contract.
 - `src/server/tools`: Zod-validated tools with approval policies. Only website change/status work; future operational tools explicitly reject execution.
+- `src/server/groovenet`: a narrow, server-only Groovenet API adapter. The first capability is automatic, read-only track search; future Groovenet writes should be added as separate tools with their appropriate approval policy.
 - `src/server/coding-agent`: `CodingAgent` abstraction and the local `CodexCodingAgent` adapter. Replace this adapter for remote Codex/GitHub execution without changing `createWebsiteChange`.
 - `src/server/jobs`: Graphile Worker queue and task executor. The UI enqueues a website change immediately and polls the persisted `AgentTask`; the worker owns Codex execution and retries it up to three times.
 - Conversations and tasks persist in PostgreSQL. The active conversation is restored from browser storage after refresh (with an optional `?conversation=` URL fallback); the conversation list loads recent conversations.
