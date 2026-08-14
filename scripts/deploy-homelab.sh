@@ -53,9 +53,10 @@ echo "Migrating and starting PVR Assistant"
 ssh "$remote_host" "
   set -e
   cd '$remote_dir'
+  docker compose -f docker-compose.homelab.yml build app
   docker compose -f docker-compose.homelab.yml up -d db
   docker compose -f docker-compose.homelab.yml run --rm migrate
-  docker compose -f docker-compose.homelab.yml up -d --build --remove-orphans
+  docker compose -f docker-compose.homelab.yml up -d --no-build --remove-orphans
   docker compose -f docker-compose.homelab.yml ps
 "
 

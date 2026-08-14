@@ -41,9 +41,10 @@ cp .env.homelab.example .env
 # Ensure the non-root container user (UID 1000) can create Git worktrees.
 sudo mkdir -p /srv/docker/pvr-assistant/worktrees
 sudo chown -R 1000:1000 /srv/docker/pvr-site /srv/docker/pvr-assistant/worktrees
+docker compose -f docker-compose.homelab.yml build app
 docker compose -f docker-compose.homelab.yml up -d db
 docker compose -f docker-compose.homelab.yml run --rm migrate
-docker compose -f docker-compose.homelab.yml up -d --build
+docker compose -f docker-compose.homelab.yml up -d --no-build
 ```
 
 Point Caddy (or another reverse proxy) at `http://<homelab-host>:3030`. If Caddy joins the same Compose network, it can instead proxy to `http://app:3000`. Keep the app private to the Tailnet or put authentication in front of it before exposing it beyond the homelab.
