@@ -12,11 +12,19 @@ export function parseCodingResult(finalResponse: string): CodingAgentResult {
   return { summary: finalResponse };
 }
 
+function sandboxMode() {
+  const parsed = z.enum(["read-only", "workspace-write", "danger-full-access"]).safeParse(process.env.PVR_CODEX_SANDBOX_MODE ?? "workspace-write");
+  if (!parsed.success) throw new Error("PVR_CODEX_SANDBOX_MODE must be read-only, workspace-write, or danger-full-access.");
+  return parsed.data;
+}
+
 /** Local adapter. A remote executor can implement CodingAgent without changing tools. */
 export class CodexCodingAgent implements CodingAgent {
   async execute(input: CodingAgentRequest): Promise<CodingAgentResult> {
-    const codex = new Codex();
-    const thread = codex.startThread({ workingDirectory: input.repositoryPath, approvalPolicy: "never", sandboxMode: "workspace-write" });
+    const apiKey = process.env.OPENAI_API_KEY;
+    if (!apiKey) throw new Error("OPENAI_API_KEY is required to run Codex website changes.");
+    const codex = new Codex({ apiKey });
+    const thread = codex.startThread({ workingDirectory: input.repositoryPath, approvalPolicy: "never", sandboxMode: sandboxMode() });
     const streamed = await thread.runStreamed(`You are working on the Public Vinyl Radio website. Implement this request: ${input.request}\n\nBefore making changes, determine whether essential information is missing. If it is, do not change files. Ask one concise, answerable question and return JSON only: {"summary":"why this is needed","clarificationQuestion":"your question"}. Otherwise inspect the repository, make the focused change, and run relevant tests. Return JSON only: {"summary":"concise summary","branchName":"current branch if known","testsPassed":true|false}. Omit unknown optional fields. Do not create or open a pull request.`);
     let finalResponse = "";
     for await (const event of streamed.events) {

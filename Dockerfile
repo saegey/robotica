@@ -13,7 +13,9 @@ RUN npm run build
 
 FROM base AS runner
 ENV NODE_ENV=production
+ENV PATH=/app/node_modules/.bin:${PATH}
 COPY --from=dependencies /app/node_modules ./node_modules
+RUN ln -s /app/node_modules/.bin/codex /usr/local/bin/codex
 COPY --from=build /app/.next ./.next
 COPY --from=build /app/package.json /app/next.config.ts /app/tsconfig.json ./
 COPY --from=build /app/src ./src

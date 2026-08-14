@@ -61,6 +61,24 @@ cp .env.homelab.example .env.homelab
 
 The script deploys to `/srv/docker/pvr-assistant`, uses `/srv/docker/pvr-site` as the external website checkout, and publishes the application only on host port `3030`. This avoids Groovenet's port `3000`.
 
+### Codex on the worker
+
+The worker image includes the Codex CLI through the `@openai/codex-sdk` dependency; it is available as `codex` inside the worker container. Use a server-side API key for unattended jobs—do not run interactive `codex login` in the container and do not mount a personal Codex session directory.
+
+Set this in the local `.env.homelab` that the deploy script uploads:
+
+```dotenv
+OPENAI_API_KEY=...
+```
+
+Then redeploy. Verify the CLI and non-empty credential without revealing the key:
+
+```sh
+ssh 100.117.118.15 'cd /srv/docker/pvr-assistant && docker compose -f docker-compose.homelab.yml exec -T worker sh -lc "codex --version; test -n \"$OPENAI_API_KEY\" && echo key-present"'
+```
+
+The homelab worker uses Codex's `danger-full-access` mode because its normal Linux `workspace-write` sandbox relies on bubblewrap namespaces that cannot be created from the unprivileged Docker container. This is unrestricted only *inside that worker container*: it runs as the non-root `node` user, has no Docker socket or host filesystem mount, and can write only to the mounted PVR website checkout and its worktrees. Do not add privileged mode, `SYS_ADMIN`, or the Docker socket to this service.
+
 Add a Caddy site to the `townhaus-caddy` repository for `https://pvr` and `https://pvr.home.arpa`:
 
 ```caddyfile
