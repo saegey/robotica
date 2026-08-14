@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createWebsiteChangeInput } from "./contracts";
 import { createWebsiteChangeTool } from "./website-change";
 import { MemoryTaskRepository } from "@/server/tasks/memory-repository";
-import { parseCodingResult } from "@/server/coding-agent/codex";
+import { parseCodingResult, resolveCodexConfiguration } from "@/server/coding-agent/codex";
 import { executeWebsiteChangeJob } from "@/server/jobs/website-change-worker";
 describe("createWebsiteChange", () => {
   it("validates input", () => expect(() => createWebsiteChangeInput.parse({ request: " " })).toThrow());
@@ -19,5 +19,10 @@ describe("createWebsiteChange", () => {
   });
   it("preserves structured Codex metadata when returned", () => {
     expect(parseCodingResult('{"summary":"Done","branchName":"codex/event","testsPassed":true}')).toEqual({ summary: "Done", branchName: "codex/event", testsPassed: true });
+  });
+  it("uses an explicit capable Codex configuration and validates overrides", () => {
+    expect(resolveCodexConfiguration({})).toEqual({ model: "gpt-5.2-codex", reasoningEffort: "high" });
+    expect(resolveCodexConfiguration({ PVR_CODEX_MODEL: "gpt-5.2-codex", PVR_CODEX_REASONING_EFFORT: "xhigh" })).toEqual({ model: "gpt-5.2-codex", reasoningEffort: "xhigh" });
+    expect(() => resolveCodexConfiguration({ PVR_CODEX_REASONING_EFFORT: "maximum" })).toThrow();
   });
 });

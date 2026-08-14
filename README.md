@@ -69,6 +69,8 @@ Set this in the local `.env.homelab` that the deploy script uploads:
 
 ```dotenv
 OPENAI_API_KEY=...
+PVR_CODEX_MODEL=gpt-5.2-codex
+PVR_CODEX_REASONING_EFFORT=high
 ```
 
 Then redeploy. Verify the CLI and non-empty credential without revealing the key:
@@ -78,6 +80,8 @@ ssh 100.117.118.15 'cd /srv/docker/pvr-assistant && docker compose -f docker-com
 ```
 
 The homelab worker uses Codex's `danger-full-access` mode because its normal Linux `workspace-write` sandbox relies on bubblewrap namespaces that cannot be created from the unprivileged Docker container. This is unrestricted only *inside that worker container*: it runs as the non-root `node` user, has no Docker socket or host filesystem mount, and can write only to the mounted PVR website checkout and its worktrees. Do not add privileged mode, `SYS_ADMIN`, or the Docker socket to this service.
+
+Website changes explicitly use `gpt-5.2-codex` with `high` reasoning unless overridden by the two `PVR_CODEX_*` variables. The selected model and effort are recorded in each task's execution log.
 
 Add a Caddy site to the `townhaus-caddy` repository for `https://pvr` and `https://pvr.home.arpa`:
 
